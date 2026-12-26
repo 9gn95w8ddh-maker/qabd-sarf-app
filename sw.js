@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qabd-sarf-v3';
+const CACHE_NAME = 'qabd-sarf-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,8 @@ const ASSETS = [
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './icons/laguna-logo.png'
 ];
 
 self.addEventListener('install', (event) => {

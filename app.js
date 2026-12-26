@@ -417,9 +417,14 @@
     document.getElementById('voucherPreviewContainer').innerHTML = `
       <div class="voucher-paper ${isReceipt ? '' : 'payment'}">
         <div class="vp-header">
-          <div>
-            <div class="vp-company">${escapeHtml(settings.businessName || 'القبض والصرف')}</div>
-            <div class="vp-sub">${escapeHtml(settings.businessAddress || '')} ${settings.businessPhone ? '• ' + escapeHtml(settings.businessPhone) : ''}</div>
+          <div class="vp-brand">
+            <div class="vp-logo-pill">
+              <img src="./icons/laguna-logo.png" alt="شعار LAGUNA" class="vp-logo-img" />
+            </div>
+            <div style="min-width:0;">
+              <div class="vp-company">${escapeHtml(settings.businessName || 'القبض والصرف')}</div>
+              <div class="vp-sub">${escapeHtml(settings.businessAddress || '')} ${settings.businessPhone ? '• ' + escapeHtml(settings.businessPhone) : ''}</div>
+            </div>
           </div>
           <div class="vp-type">
             <span>${isReceipt ? 'RECEIPT' : 'PAYMENT'}</span>
@@ -720,9 +725,12 @@
       }
     });
 
-    document.getElementById('btnPrintVoucher').addEventListener('click', () => {
+    document.getElementById('btnPrintVoucher').addEventListener('click', async () => {
       const v = getActiveVoucher();
       if (!v) return;
+      if (core.ensureLogoLoaded) {
+        try { await core.ensureLogoLoaded(); } catch (_) {}
+      }
       const canvas = core.renderVoucherCanvas(v, settings);
       const imgUrl = canvas.toDataURL('image/png');
       const printArea = document.getElementById('printOnlyArea');
