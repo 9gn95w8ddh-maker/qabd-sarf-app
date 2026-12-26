@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <title>القبض والصرف — محاسب الإيصالات</title>
+  <meta name="description" content="تطبيق محاسبة لإنشاء إيصالات القبض والصرف بالدينار الليبي والدولار الأمريكي مع حفظ بصيغة PDF ومشاركة مباشرة عبر WhatsApp." />
+  <meta name="theme-color" content="#065f46" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="القبض والصرف" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-group">
+        <img src="./icons/icon-192.png" alt="شعار القبض والصرف" class="brand-logo" />
+        <div class="brand-text">
+          <h1 id="headerCompanyName">القبض والصرف</h1>
+          <p id="headerSubtitle">محاسبة بالدينار الليبي والدولار</p>
+        </div>
+      </div>
+      <button type="button" class="header-action" id="btnInstallTip" aria-label="تثبيت على آيفون">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span>تثبيت iPhone</span>
+      </button>
+    </header>
+
+    <!-- Main Views -->
+    <main class="main-content">
+      <!-- TAB 1: HOME / OVERVIEW -->
+      <section id="tab-home" class="tab-panel active" aria-label="الرئيسية">
+        <div class="balances-grid">
+          <div class="balance-card lyd">
+            <div class="balance-top">
+              <span class="currency-label">صافي رصيد الدينار الليبي</span>
+              <span class="currency-pill">LYD · د.ل</span>
+            </div>
+            <div class="balance-value" id="lydNet">0.000 د.ل</div>
+            <div class="balance-breakdown">
+              <div class="breakdown-item">
+                <span class="breakdown-label">↓ إجمالي القبض</span>
+                <span class="breakdown-num" id="lydIn">0.000</span>
+              </div>
+              <div class="breakdown-item">
+                <span class="breakdown-label">↑ إجمالي الصرف</span>
+                <span class="breakdown-num" id="lydOut">0.000</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="balance-card usd">
+            <div class="balance-top">
+              <span class="currency-label">صافي رصيد الدولار الأمريكي</span>
+              <span class="currency-pill">USD · $</span>
+            </div>
+            <div class="balance-value" id="usdNet">$0.00</div>
+            <div class="balance-breakdown">
+              <div class="breakdown-item">
+                <span class="breakdown-label">↓ إجمالي القبض</span>
+                <span class="breakdown-num" id="usdIn">$0.00</span>
+              </div>
+              <div class="breakdown-item">
+                <span class="breakdown-label">↑ إجمالي الصرف</span>
+                <span class="breakdown-num" id="usdOut">$0.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="equiv-banner" id="equivBanner">
+          <span>تقدير إجمالي الصندوق (سعر صرف مرجعي <span id="rateLabel">4.850</span>)</span>
+          <strong id="totalEquivLyd">0.000 د.ل</strong>
+        </div>
+
+        <div class="quick-actions">
+          <button type="button" class="quick-btn receipt" id="quickReceiptBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            <span>إيصال قبض جديد</span>
+          </button>
+          <button type="button" class="quick-btn payment" id="quickPaymentBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+            <span>إيصال صرف جديد</span>
+          </button>
+        </div>
+
+        <div class="section-header">
+          <h2 class="section-title">أحدث الإيصالات</h2>
+          <button type="button" class="link-btn" id="btnViewAll">عرض الكل ←</button>
+        </div>
+        <div id="recentList" class="tx-list"></div>
+      </section>
+
+      <!-- TAB 2: CREATE / EDIT VOUCHER -->
+      <section id="tab-new" class="tab-panel" aria-label="إيصال جديد">
+        <div id="editingBanner" class="editing-banner hidden">
+          <span>جاري تعديل الإيصال <strong id="editingNumber"></strong></span>
+          <button type="button" class="link-btn" id="btnCancelEdit" style="color:#991b1b;">إلغاء التعديل</button>
+        </div>
+
+        <div class="card">
+          <div class="segmented" role="group" aria-label="نوع الإيصال">
+            <button type="button" class="seg-btn active receipt-mode" data-type="receipt" id="typeReceiptBtn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+              <span>سند قبض</span>
+            </button>
+            <button type="button" class="seg-btn" data-type="payment" id="typePaymentBtn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+              <span>سند صرف</span>
+            </button>
+          </div>
+
+          <form id="voucherForm" novalidate>
+            <div class="field">
+              <label>العملة</label>
+              <div class="segmented" role="group" aria-label="اختيار العملة" style="margin-bottom:0;">
+                <button type="button" class="seg-btn active" data-currency="LYD" id="currLydBtn">دينار ليبي (د.ل)</button>
+                <button type="button" class="seg-btn" data-currency="USD" id="currUsdBtn">دولار أمريكي ($)</button>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="vNumber">رقم الإيصال</label>
+                <input id="vNumber" type="text" class="input-ltr" required placeholder="RC-0001" />
+              </div>
+              <div class="field">
+                <label for="vDate">التاريخ</label>
+                <input id="vDate" type="date" class="input-ltr" required />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="vAmount">المبلغ</label>
+              <div class="amount-input-wrap">
+                <input id="vAmount" type="number" inputmode="decimal" step="0.001" min="0.001" class="input-ltr" placeholder="0.000" required />
+                <span class="amount-unit" id="amountUnitBadge">د.ل</span>
+              </div>
+              <div class="tafqeet-preview" id="tafqeetPreview">أدخل المبلغ لعرض التفقيط العربي تلقائياً</div>
+            </div>
+
+            <div class="field">
+              <label for="vParty" id="partyFieldLabel">استلمنا من السيد / السادة</label>
+              <input id="vParty" type="text" placeholder="اسم العميل أو المورد أو الشركة" required />
+            </div>
+
+            <div class="field">
+              <label for="vPhone">رقم WhatsApp (اختياري للإرسال المباشر)</label>
+              <input id="vPhone" type="tel" inputmode="tel" class="input-ltr" placeholder="091 234 5678 أو +218912345678" />
+              <div class="phone-hint" id="phoneHint">يُضاف رمز ليبيا (+218) تلقائياً عند الإرسال</div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="vMethod">طريقة الدفع</label>
+                <select id="vMethod">
+                  <option value="cash">نقداً (كاش)</option>
+                  <option value="transfer">تحويل مصرفي</option>
+                  <option value="check">صك مصدّق</option>
+                  <option value="card">بطاقة مصرفية</option>
+                </select>
+              </div>
+              <div class="field" id="refFieldWrap">
+                <label for="vRef">رقم المرجع / الصك</label>
+                <input id="vRef" type="text" class="input-ltr" placeholder="اختياري" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="vDesc">وذلك عن (البيان)</label>
+              <textarea id="vDesc" placeholder="مثال: دفعة من حساب فاتورة رقم 104 / إيجار / مصاريف تشغيل"></textarea>
+            </div>
+
+            <div class="field">
+              <label for="vNotes">ملاحظات إضافية (اختياري)</label>
+              <input id="vNotes" type="text" placeholder="أي ملاحظة تظهر أسفل الإيصال" />
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="btnSaveVoucher">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              <span id="saveBtnText">حفظ وإصدار إيصال القبض</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 3: HISTORY -->
+      <section id="tab-history" class="tab-panel" aria-label="السجل">
+        <div class="search-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="searchInput" type="search" placeholder="ابحث بالاسم، رقم الإيصال، البيان أو الهاتف..." />
+        </div>
+
+        <div class="filter-strip" id="typeFilters">
+          <button type="button" class="chip active" data-filter-type="all">الكل</button>
+          <button type="button" class="chip" data-filter-type="receipt">سندات القبض</button>
+          <button type="button" class="chip" data-filter-type="payment">سندات الصرف</button>
+          <button type="button" class="chip" data-filter-curr="all" id="currFilterAll">كل العملات</button>
+          <button type="button" class="chip" data-filter-curr="LYD">دينار (د.ل)</button>
+          <button type="button" class="chip" data-filter-curr="USD">دولار ($)</button>
+        </div>
+
+        <div class="summary-bar">
+          <div class="summary-mini">
+            <div class="lbl">صافي نتائج البحث (د.ل)</div>
+            <div class="val" id="histSumLyd">0.000 د.ل</div>
+          </div>
+          <div class="summary-mini">
+            <div class="lbl">صافي نتائج البحث ($)</div>
+            <div class="val" id="histSumUsd">$0.00</div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span style="font-size:12.5px; color:var(--muted);" id="historyCount">0 إيصال</span>
+          <button type="button" class="link-btn" id="btnExportCsv">تصدير Excel (CSV)</button>
+        </div>
+
+        <div id="historyList" class="tx-list"></div>
+      </section>
+
+      <!-- TAB 4: SETTINGS -->
+      <section id="tab-settings" class="tab-panel" aria-label="الإعدادات">
+        <div class="card">
+          <h2 class="section-title" style="margin-bottom:12px;">بيانات المكتب / الشركة (تظهر على PDF)</h2>
+          <form id="settingsForm">
+            <div class="field">
+              <label for="sName">اسم الشركة أو المحاسب</label>
+              <input id="sName" type="text" placeholder="مثال: شركة النور للتجارة والمحاسبة" />
+            </div>
+            <div class="field">
+              <label for="sSubtitle">وصف مختصر</label>
+              <input id="sSubtitle" type="text" placeholder="نظام إدارة الإيصالات والمعاملات المالية" />
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="sPhone">هاتف المكتب</label>
+                <input id="sPhone" type="tel" class="input-ltr" placeholder="+218 91 000 0000" />
+              </div>
+              <div class="field">
+                <label for="sCountry">رمز الدولة لـ WhatsApp</label>
+                <input id="sCountry" type="text" class="input-ltr" placeholder="218" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="sAddress">العنوان</label>
+              <input id="sAddress" type="text" placeholder="طرابلس - ليبيا" />
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="sAccountant">اسم المحاسب / أمين الصندوق</label>
+                <input id="sAccountant" type="text" placeholder="يظهر تحت التوقيع" />
+              </div>
+              <div class="field">
+                <label for="sRate">سعر صرف مرجعي (1$ = د.ل)</label>
+                <input id="sRate" type="number" step="0.001" min="0.001" class="input-ltr" placeholder="4.850" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">حفظ الإعدادات</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="margin-bottom:10px;">النسخ الاحتياطي وتصدير البيانات</h2>
+          <p style="margin:0 0 12px; font-size:12.5px; color:var(--muted);">
+            تُحفظ جميع الإيصالات محلياً على هاتفك بدون إنترنت. يمكنك حفظ نسخة احتياطية واستعادتها في أي وقت.
+          </p>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnBackupJson">تحميل نسخة JSON</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnRestoreJson">استعادة نسخة</button>
+          </div>
+          <input type="file" id="restoreFileInput" accept=".json,application/json" class="hidden" />
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnExportCsvSettings">تصدير سجل Excel</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnClearData">مسح كل البيانات</button>
+          </div>
+        </div>
+
+        <div class="ios-guide">
+          <h3>طريقة تثبيت التطبيق على شاشة iPhone الرئيسية</h3>
+          <ol>
+            <li>افتح رابط التطبيق في متصفح <strong>Safari</strong> على هاتف iPhone.</li>
+            <li>اضغط على زر <strong>المشاركة (Share)</strong> أسفل الشاشة.</li>
+            <li>اختر <strong>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong>.</li>
+            <li>اضغط <strong>إضافة (Add)</strong> — سيظهر التطبيق بأيقونته الخاصة ويعمل حتى بدون إنترنت!</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="tab-bar" aria-label="التنقل الرئيسي">
+      <button type="button" class="tab-btn active" data-tab="home">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>الرئيسية</span>
+      </button>
+      <button type="button" class="tab-btn new-tab" data-tab="new">
+        <div class="new-tab-circle">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        </div>
+        <span>إيصال جديد</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="history">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>السجل</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="settings">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>الإعدادات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Voucher Preview / Export / WhatsApp Modal -->
+  <div id="voucherModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="modalTitle">معاينة الإيصال</h2>
+        <button type="button" class="close-btn" id="btnCloseModal" aria-label="إغلاق">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="voucherPreviewContainer"></div>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-whatsapp" id="btnShareWaPdf">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span>إرسال PDF عبر WhatsApp</span>
+        </button>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btnDownloadPdf">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>حفظ PDF</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnOpenWaText">
+            <span>فتح محادثة WhatsApp</span>
+          </button>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnPrintVoucher">طباعة / PDF (Safari)</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCopyWaText">نسخ نص المعاملة</button>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnEditVoucher">تعديل الإيصال</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnDeleteVoucher">حذف الإيصال</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS Install Modal -->
+  <div id="installModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2>تثبيت التطبيق على iPhone</h2>
+        <button type="button" class="close-btn" id="btnCloseInstallModal" aria-label="إغلاق">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="ios-guide" style="margin-bottom:0;">
+        <h3>خطوات سريعة (بدون App Store)</h3>
+        <ol>
+          <li>افتح هذا التطبيق من متصفح <strong>Safari</strong> على جهاز iPhone.</li>
+          <li>اضغط على أيقونة <strong>المشاركة</strong> (مربع بسهم للأعلى).</li>
+          <li>مرر للأسفل واختر <strong>إضافة إلى الشاشة الرئيسية</strong>.</li>
+          <li>اضغط <strong>إضافة</strong> — بعدها يُفتح التطبيق بشاشة كاملة مثل تطبيقات iOS الأصلية ويعمل بدون إنترنت!</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print Area -->
+  <div class="print-only-area" id="printOnlyArea"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./pdf-export.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
