@@ -242,6 +242,7 @@
     if (settings && settings.businessPhone) {
       lines.push(`للتواصل: ${settings.businessPhone}`);
     }
+    lines.push('اعتمد من خزينة عادل الأسطى مصراتة');
     lines.push('تم الإصدار عبر تطبيق القبض والصرف');
     return lines.join('\n');
   }
@@ -424,14 +425,14 @@
     ctx.fillText(formatMoney(voucher.amount, voucher.currency), 108, stripY + 90);
 
     // Body rows
-    let y = 468;
+    let y = 448;
     const labelX = W - 110;
     const valRightX = W - 360;
     const rowW = W - 144;
     const textMaxW = valRightX - 110;
 
     function drawRow(label, value, opts = {}) {
-      const h = opts.height || 86;
+      const h = opts.height || 78;
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 1.5;
@@ -470,29 +471,29 @@
           });
         }
       }
-      y += h + 18;
+      y += h + 12;
     }
 
     drawRow(
       isReceipt ? 'استلمنا من السيد/ة' : 'اصرفوا إلى السيد/ة',
       voucher.party,
-      { font: `700 30px ${FONT}` }
+      { font: `700 30px ${FONT}`, height: 80 }
     );
 
     const words = amountToArabicWords(voucher.amount, voucher.currency);
     drawRow('مبلغ وقدره (كتابةً)', words, {
       color: accent,
       font: `700 25px ${FONT}`,
-      height: 92
+      height: 84
     });
 
     const methodText = PAYMENT_METHOD_LABELS[voucher.paymentMethod] || voucher.paymentMethod;
     const methodFull = voucher.reference
       ? `${methodText}  —  مرجع رقم: ${voucher.reference}`
       : methodText;
-    drawRow('طريقة الدفع', methodFull);
+    drawRow('طريقة الدفع', methodFull, { height: 76 });
 
-    drawRow('وذلك عن (البيان)', voucher.description || '—', { height: 108 });
+    drawRow('وذلك عن (البيان)', voucher.description || '—', { height: 96 });
 
     // Optional contact row (party phone + notes)
     const extraParts = [];
@@ -501,12 +502,12 @@
     if (extraParts.length > 0) {
       drawRow('بيانات إضافية', extraParts.join('   |   '), {
         color: muted,
-        font: `500 23px ${FONT}`,
-        height: 76
+        font: `500 22px ${FONT}`,
+        height: 66
       });
     }
 
-    // Signatures & Stamp section
+    // Signatures & Thermal Treasury Stamp section
     const sigY = 985;
     const colPositions = [W - 320, W / 2, 320];
 
@@ -530,26 +531,72 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Center: Circular official stamp
+    // Center: Thermal Treasury Stamp (ختم حراري)
     ctx.save();
-    ctx.translate(colPositions[1], sigY + 46);
-    ctx.rotate(-0.12);
-    ctx.strokeStyle = accent;
-    ctx.globalAlpha = 0.24;
+    ctx.translate(colPositions[1], 1030);
+    ctx.rotate(-0.11);
+    const stampColor = '#1e3a8a';
+
+    // Subtle soft ink halo for realistic thermal stamp look
+    ctx.fillStyle = 'rgba(30, 58, 138, 0.04)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 100, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = stampColor;
+    ctx.globalAlpha = 0.88;
+    // Outer ring
     ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.arc(0, 0, 74, 0, Math.PI * 2);
+    ctx.arc(0, 0, 99, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.lineWidth = 2;
+    // Middle subtle ring
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(0, 0, 62, 0, Math.PI * 2);
+    ctx.arc(0, 0, 90, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = accent;
-    ctx.font = `800 21px ${FONT}`;
+    // Inner dashed ring
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 84, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Horizontal divider rules inside seal
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-78, -26);
+    ctx.lineTo(78, -26);
+    ctx.moveTo(-78, 22);
+    ctx.lineTo(78, 22);
+    ctx.stroke();
+
+    // Small stars on left & right of center band
+    ctx.fillStyle = stampColor;
+    ctx.font = `700 13px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText(isReceipt ? 'مُستلَم / معتمد' : 'مصروف / معتمد', 0, -2);
-    ctx.font = `700 16px ${FONT}`;
-    ctx.fillText(voucher.date || '', 0, 24);
+    ctx.fillText('★', -70, 2);
+    ctx.fillText('★', 70, 2);
+
+    // Exact stamp Arabic text
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = stampColor;
+    ctx.font = `700 20px ${FONT}`;
+    ctx.fillText('اعتمد من خزينة', 0, -40);
+
+    ctx.font = `800 26px ${FONT}`;
+    ctx.fillText('عادل الأسطى', 0, 7);
+
+    ctx.font = `800 22px ${FONT}`;
+    ctx.fillText('مصراتة', 0, 50);
+
+    if (voucher.date) {
+      ctx.direction = 'ltr';
+      ctx.font = `700 13px ${FONT}`;
+      ctx.fillText(voucher.date, 0, 72);
+    }
     ctx.restore();
 
     // Left: Recipient / Payer signature
@@ -575,7 +622,7 @@
     ctx.font = `400 18px ${FONT}`;
     ctx.textAlign = 'center';
     const stampTime = new Date().toLocaleString('ar-LY');
-    ctx.fillText(`صادر بتاريخ: ${stampTime}  •  يُعد هذا الإيصال مستنداً مالياً معتمداً  •  تطبيق القبض والصرف`, W / 2, H - 82);
+    ctx.fillText(`صادر بتاريخ: ${stampTime}  •  اعتمد من خزينة عادل الأسطى مصراتة  •  تطبيق القبض والصرف`, W / 2, H - 78);
 
     return canvas;
   }

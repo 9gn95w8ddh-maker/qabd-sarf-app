@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qabd-sarf-v2';
+const CACHE_NAME = 'qabd-sarf-v3';
 const ASSETS = [
   './',
   './index.html',

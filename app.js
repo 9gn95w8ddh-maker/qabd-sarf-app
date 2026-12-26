@@ -446,6 +446,14 @@
             <div>
               <div class="vp-sig-line">المحاسب / أمين الصندوق</div>
             </div>
+            <div class="vp-stamp-wrap">
+              <div class="thermal-stamp" aria-label="اعتمد من خزينة عادل الأسطى مصراتة">
+                <div class="ts-top">اعتمد من خزينة</div>
+                <div class="ts-mid">عادل الأسطى</div>
+                <div class="ts-bot">مصراتة</div>
+                <div class="ts-date">${escapeHtml(v.date)}</div>
+              </div>
+            </div>
             <div>
               <div class="vp-sig-line">${isReceipt ? 'توقيع الدافع' : 'توقيع المستلم'}</div>
             </div>
