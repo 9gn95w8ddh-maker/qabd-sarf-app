@@ -342,48 +342,19 @@
     ctx.fill();
     ctx.restore();
 
-    // Header Right: LAGUNA logo badge + Company info (RTL)
-    let textRightX = W - 118;
-    if (cachedLogoImg && cachedLogoImg.complete && cachedLogoImg.naturalWidth > 0) {
-      const badgeW = 248;
-      const badgeH = 132;
-      const badgeX = W - 108 - badgeW;
-      const badgeY = 98;
-      ctx.save();
-      ctx.fillStyle = '#ffffff';
-      drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 16);
-      ctx.fill();
-      ctx.restore();
-
-      const innerPadX = 16;
-      const innerPadY = 12;
-      const maxLW = badgeW - innerPadX * 2;
-      const maxLH = badgeH - innerPadY * 2;
-      const ratio = Math.min(maxLW / cachedLogoImg.naturalWidth, maxLH / cachedLogoImg.naturalHeight);
-      const drawW = cachedLogoImg.naturalWidth * ratio;
-      const drawH = cachedLogoImg.naturalHeight * ratio;
-      ctx.drawImage(
-        cachedLogoImg,
-        badgeX + (badgeW - drawW) / 2,
-        badgeY + (badgeH - drawH) / 2,
-        drawW,
-        drawH
-      );
-      textRightX = badgeX - 28;
-    }
-
+    // Header Right: Company info (RTL)
     ctx.direction = 'rtl';
     ctx.textAlign = 'right';
     ctx.fillStyle = '#ffffff';
-    ctx.font = `700 38px ${FONT}`;
-    ctx.fillText(company, textRightX, 146, 820);
+    ctx.font = `700 40px ${FONT}`;
+    ctx.fillText(company, W - 118, 146);
 
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.font = `400 21px ${FONT}`;
+    ctx.font = `400 22px ${FONT}`;
     const contactParts = [subtitle];
     if (address) contactParts.push(address);
     if (phone) contactParts.push(phone);
-    ctx.fillText(contactParts.join('  •  '), textRightX, 196, 820);
+    ctx.fillText(contactParts.join('  •  '), W - 118, 198);
 
     // Header Left: Voucher Title Badge
     ctx.textAlign = 'left';
@@ -762,45 +733,10 @@
     }, 1000);
   }
 
-  /* =========================================================
-   * 5. Logo Preloader (LAGUNA emblem)
-   * ========================================================= */
-  const LOGO_URL = './icons/laguna-logo.png';
-  let cachedLogoImg = null;
-  let logoLoadPromise = null;
-
-  function ensureLogoLoaded() {
-    if (cachedLogoImg && cachedLogoImg.complete && cachedLogoImg.naturalWidth > 0) {
-      return Promise.resolve(cachedLogoImg);
-    }
-    if (typeof Image === 'undefined') return Promise.resolve(null);
-    if (logoLoadPromise) return logoLoadPromise;
-    logoLoadPromise = new Promise((resolve) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        cachedLogoImg = img;
-        resolve(img);
-      };
-      img.onerror = () => {
-        logoLoadPromise = null;
-        resolve(null);
-      };
-      img.src = LOGO_URL;
-    });
-    return logoLoadPromise;
-  }
-
-  // Start preloading immediately in browser environments
-  if (typeof Image !== 'undefined') {
-    ensureLogoLoaded();
-  }
-
   async function downloadVoucherPdf(voucher, settings) {
     if (document.fonts && document.fonts.ready) {
       try { await document.fonts.ready; } catch (_) {}
     }
-    await ensureLogoLoaded();
     const blob = generateVoucherPdfBlob(voucher, settings);
     const filename = getVoucherFileName(voucher);
     triggerBlobDownload(blob, filename);
@@ -811,7 +747,6 @@
     if (document.fonts && document.fonts.ready) {
       try { await document.fonts.ready; } catch (_) {}
     }
-    await ensureLogoLoaded();
     const blob = generateVoucherPdfBlob(voucher, settings);
     const filename = getVoucherFileName(voucher);
     const message = buildWhatsAppMessage(voucher, settings);
@@ -852,7 +787,6 @@
     formatMoneyRaw,
     normalizePhoneForWhatsApp,
     buildWhatsAppMessage,
-    ensureLogoLoaded,
     renderVoucherCanvas,
     generateVoucherPdfBlob,
     getVoucherFileName,
